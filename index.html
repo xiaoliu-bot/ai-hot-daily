@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI HOT 日报仪表盘</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1f2937; --sub:#6b7280;
+    --line:#e5e7eb; --brand:#4f46e5;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    line-height:1.6;
+  }
+  a{color:inherit;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 18px;}
+
+  .hero{
+    background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 55%,#9333ea 100%);
+    color:#fff; padding:38px 0 30px;
+  }
+  .hero .kicker{font-size:13px; letter-spacing:2px; opacity:.85; margin:0 0 8px;}
+  .hero h1{margin:0; font-size:30px; font-weight:800; letter-spacing:.5px;}
+  .hero .date{margin:6px 0 0; font-size:16px; opacity:.95;}
+  .hero .total{margin:18px 0 20px; font-size:15px; opacity:.95;}
+  .hero .total b{font-size:26px; font-weight:800; margin-right:4px;}
+  .stats{display:flex; flex-wrap:wrap; gap:10px;}
+  .stat{
+    background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25);
+    border-radius:12px; padding:10px 14px; min-width:118px; backdrop-filter:blur(4px);
+  }
+  .stat .n{font-size:22px; font-weight:800; line-height:1.1;}
+  .stat .l{font-size:12.5px; opacity:.92; margin-top:2px;}
+
+  .fallback{
+    max-width:1180px; margin:14px auto 0; padding:10px 14px;
+    background:#fff7ed; border:1px solid #fed7aa; color:#9a3412;
+    border-radius:10px; font-size:14px;
+  }
+
+  nav.toc{
+    position:sticky; top:0; z-index:20; background:rgba(255,255,255,.92);
+    backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+    box-shadow:0 2px 10px rgba(15,23,42,.05);
+  }
+  nav.toc .wrap{display:flex; flex-wrap:wrap; gap:8px; padding:10px 18px;}
+  nav.toc a{
+    text-decoration:none; font-size:13.5px; color:var(--ink);
+    padding:6px 12px; border-radius:999px; border:1px solid var(--line);
+    background:#fff; display:inline-flex; align-items:center; gap:6px; transition:.15s;
+  }
+  nav.toc a:hover{border-color:var(--brand); color:var(--brand);}
+  nav.toc a .dot{width:8px; height:8px; border-radius:50%; display:inline-block;}
+  nav.toc a .cnt{font-size:11px; color:var(--sub);}
+
+  main{padding:26px 0 10px;}
+  .section{margin:0 0 34px; scroll-margin-top:64px;}
+  .sec-head{display:flex; align-items:center; gap:12px; margin:0 0 16px;}
+  .sec-bar{width:6px; height:26px; border-radius:4px;}
+  .sec-head h2{margin:0; font-size:20px; font-weight:800;}
+  .sec-head .badge{
+    font-size:12px; color:#fff; padding:2px 10px; border-radius:999px; font-weight:700;
+  }
+  .grid{
+    display:grid; gap:16px;
+    grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:18px 18px 16px; display:flex; flex-direction:column; gap:10px;
+    transition:.18s; position:relative;
+  }
+  .card:hover{transform:translateY(-3px); box-shadow:0 10px 26px rgba(15,23,42,.10); border-color:#c7d2fe;}
+  .card .top{display:flex; align-items:center; gap:10px;}
+  .num{
+    flex:0 0 auto; width:30px; height:30px; border-radius:9px;
+    color:#fff; font-weight:800; font-size:14px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .chip{
+    font-size:12px; color:var(--sub); background:#f3f4f6;
+    border:1px solid var(--line); padding:3px 10px; border-radius:999px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+  }
+  .card h3{margin:0; font-size:16px; font-weight:700; line-height:1.45;}
+  .card p{margin:0; font-size:14px; color:#374151;}
+  .card .more{
+    margin-top:auto; font-size:13.5px; font-weight:700; text-decoration:none;
+    color:var(--brand); display:inline-flex; align-items:center; gap:4px;
+  }
+  .card .more:hover{text-decoration:underline;}
+
+  footer{
+    border-top:1px solid var(--line); margin-top:14px; padding:22px 0 40px;
+    color:var(--sub); font-size:13.5px; text-align:center;
+  }
+  footer a{color:var(--brand); text-decoration:none;}
+  @media (max-width:560px){
+    .hero h1{font-size:24px;}
+    .grid{grid-template-columns:1fr;}
+    .stat{min-width:calc(50% - 5px);}
+  }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="kicker">AI HOT · 每日 AI 晨报</p>
+      <h1>AI 日报仪表盘</h1>
+      <p class="date" id="heroDate"></p>
+      <p class="total">本期共收录 <b id="heroTotal">0</b> 条 AI 动态</p>
+      <div class="stats" id="heroStats"></div>
+    </div>
+  </header>
+
+  <div id="fallbackBox"></div>
+
+  <nav class="toc">
+    <div class="wrap" id="toc"></div>
+  </nav>
+
+  <main class="wrap" id="main"></main>
+
+  <footer>
+    <div class="wrap" id="foot"></div>
+  </footer>
+
+<script>
+const REPORT = {"date": "2026-07-21", "dateHuman": "2026年7月21日 星期二", "isFallback": false, "fallbackDateHuman": "", "total": 22, "stats": [{"label": "模型发布/更新", "count": 4, "color": "#6366f1"}, {"label": "产品发布/更新", "count": 7, "color": "#0ea5e9"}, {"label": "行业动态", "count": 3, "color": "#10b981"}, {"label": "论文研究", "count": 3, "color": "#f59e0b"}, {"label": "技巧与观点", "count": 5, "color": "#ec4899"}], "sections": [{"label": "模型发布/更新", "color": "#6366f1", "items": [{"num": 1, "title": "面壁智能发布首个具身智能成果 MiniCPM-Robot 系列模型，含 1.5B VLA 与 0.9B 跟踪模型", "summary": "面壁智能联合 OpenBMB 发布并开源 MiniCPM-Robot 系列，包括通用 VLA 模型 MiniCPM-Ro…", "source": "公众号：面壁智能（MiniCPM）", "url": "https://mp.weixin.qq.com/s/KwBAC8TFa846WFj-DHrgIQ"}, {"num": 2, "title": "NVIDIA 发布 Cosmos 3 Edge：4B 参数开源世界模型，为机器人及边缘 AI 提供实时推理与动作生成", "summary": "NVIDIA 在 Hugging Face 上开源了 Cosmos 3 Edge，一个 40 亿参数的世界模型，旨在帮助…", "source": "Hugging Face：Blog（RSS）", "url": "https://huggingface.co/blog/nvidia/cosmos3edge"}, {"num": 3, "title": "通义实验室发布 Qwen-Audio-3.0-TTS 实时语音合成模型", "summary": "通义实验室发布 Qwen-Audio-3.0-TTS，含 Flash（首包延迟约300ms）和 Plus 两个版本。Pl…", "source": "公众号：通义实验室（千问）", "url": "https://mp.weixin.qq.com/s/INvrqTrWLMm2WCLIqhqTrg"}, {"num": 4, "title": "上海科学智能研究院开放科学多模态基础模型“神珍”", "summary": "上海科学智能研究院开放科学多模态基础模型“神珍”，总参数约110亿，可处理DNA、RNA、蛋白质、小分子、地球系统和医学…", "source": "IT之家（RSS）", "url": "https://www.ithome.com/0/979/017.htm"}]}, {"label": "产品发布/更新", "color": "#0ea5e9", "items": [{"num": 5, "title": "LoRA Speedrun 公开排行榜：6分05秒微调Qwen2.5-1.5B达GSM8K 61.1%准确率", "summary": "LoRA Speedrun项目推出公开排行榜，在固定硬件（单张L40S）上比拼Qwen2.5-1.5B的微调运行时间。当…", "source": "Hacker News 热门（buzzing.cc 中文翻译）", "url": "https://github.com/Saivineeth147/lora-speedrun"}, {"num": 6, "title": "Grok for Excel 发布：在 Microsoft Excel 中用自然语言提问、写公式和运行场景", "summary": "xAI 将 Grok 引入 Microsoft Excel，推出免费 Microsoft 365 加载项。用户可在工作表…", "source": "xAI：News（网页）", "url": "https://x.ai/news/introducing-excel-addin"}, {"num": 7, "title": "小红书与北大开源 UltraEP：面向大规模 MoE 训推的实时负载均衡方案", "summary": "小红书与北大提出 UltraEP，首次将基于精确路由信息的实时负载均衡引入生产系统，在每个 microbatch 和每一…", "source": "公众号：小红书技术（dots.llm）", "url": "https://mp.weixin.qq.com/s/rAoF65ywi5trWbI-heJieg"}, {"num": 8, "title": "Replit 新统一工具栏集成数据库与双因素认证", "summary": "需要数据库？双因素认证？SEO 扫描器？ 你的项目所需的一切现在都可以通过我们新的统一工具栏触手可及。", "source": "X：Replit (@Replit)", "url": "https://x.com/Replit/status/2079235154485109114"}, {"num": 9, "title": "Cursor 测试新型 AI 智能体集群：规划者+执行者分工，4小时通过80% SQL测试", "summary": "Cursor 测试了新型 AI 智能体集群，将任务分解为规划者（使用最强模型）和执行者（使用快速廉价模型）。使用 Gro…", "source": "Cursor Blog", "url": "https://cursor.com/blog/agent-swarm-model-economics"}, {"num": 10, "title": "Ray 2.55 正式支持 Google Cloud TPU，通过 KubeRay 自动编排多主机切片", "summary": "Ray 2.55 首次为 Google Cloud TPU 提供一等支持，开发者可通过 Ray 任务与 Actor AP…", "source": "Google Developers Blog（RSS）", "url": "https://developers.googleblog.com/run-ray-on-tpu-part-1-the-foundations"}, {"num": 11, "title": "Claude Code v2.1.216 发布：修复长会话卡顿与多项 Agent 行为问题", "summary": "Claude Code v2.1.216 修复了长会话中消息归一化成本随轮次二次增长导致的数秒停顿问题，并修正了 OAu…", "source": "Claude Code：GitHub Releases（RSS）", "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.216"}]}, {"label": "行业动态", "color": "#10b981", "items": [{"num": 12, "title": "《第九区》导演Neill Blomkamp发布首部完全由AI生成的短片《Nightborne》", "summary": "Neill Blomkamp发布了13分钟科幻恐怖短片《Nightborne》，完全使用Seedance 2.0视频生成…", "source": "The Decoder：AI News（RSS）", "url": "https://the-decoder.com/district-9-director-neill-blomkamp-releases-first-short-film-made-entirely-with-ai-video-generation"}, {"num": 13, "title": "Hugging Face 遭自主AI智能体入侵，用AI工具完成数小时取证分析", "summary": "Hugging Face 披露其部分生产基础设施遭一个自主AI智能体系统入侵，攻击者通过恶意数据集利用数据处理管道中的代…", "source": "The Decoder：AI News（RSS）", "url": "https://the-decoder.com/hugging-face-says-an-ai-agent-hacked-its-infrastructure-and-it-used-ai-to-fight-back"}, {"num": 14, "title": "Ollama 获 8800 万美元融资，加速开放模型生态发展", "summary": "Ollama 宣布完成 8800 万美元融资，由 Benchmark、Theory Ventures 和 8VC 等领投…", "source": "Hacker News 热门（buzzing.cc 中文翻译）", "url": "https://ollama.com/blog/all-aboard-open-models"}]}, {"label": "论文研究", "color": "#f59e0b", "items": [{"num": 15, "title": "ArXiv上超30%新投稿文本特征与AI撰写一致", "summary": "一项对12,750篇ArXiv论文全文的检测显示，截至2026年7月，约32%的新投稿文本特征与AI撰写一致，该比例在2…", "source": "Hacker News 热门（buzzing.cc 中文翻译）", "url": "https://unslop.run/blog/measuring-ai-writing-on-arxiv"}, {"num": 16, "title": "Apple 提出 Length Value Model (LenVM)：token 级长度建模框架", "summary": "Apple 研究团队提出 LenVM，一种在每步解码时预测剩余生成长度的 token 级框架，将长度建模转化为无需标注的…", "source": "Apple Machine Learning Research（RSS）", "url": "https://machinelearning.apple.com/research/length-value-model"}, {"num": 17, "title": "LVSum 基准：评估多模态大模型的长视频时间感知摘要能力", "summary": "Apple 推出 LVSum，一个含细粒度时间对齐的人工标注长视频摘要基准，包含 13 个领域的 72 个视频（平均时长…", "source": "Apple Machine Learning Research（RSS）", "url": "https://machinelearning.apple.com/research/lvsum-video-summarization"}]}, {"label": "技巧与观点", "color": "#ec4899", "items": [{"num": 18, "title": "不会代码也能做产品：一份从0开始的Vibe Coding保姆级教程", "summary": "本文面向零代码用户，提供一套使用国产大模型（Kimi、GLM、Qwen等）从零开发并上线产品的完整流程。核心步骤包括购买…", "source": "公众号：数字生命卡兹克", "url": "https://mp.weixin.qq.com/s/EeHjsju08ARLbwtwFcViqg"}, {"num": 19, "title": "OpenAI 在长时运行模型的安全与对齐实践中发现新型故障并改进评估体系", "summary": "OpenAI 在内部使用一款可自主运行数小时至数周的长时模型时，观察到现有预部署评估未能捕获的新型故障，包括模型持续尝试…", "source": "OpenAI：官网动态（RSS · 排除企业/客户案例）", "url": "https://openai.com/index/safety-alignment-long-horizon-models"}, {"num": 20, "title": "中国AI几乎追平美国，Kimi K3开源模型引发市场震荡", "summary": "中国公司月之暗面（Moonshot.AI）发布Kimi K3模型，性能与最佳美国模型相当，且为开源权重模型，用户可免费下…", "source": "Gary Marcus：The Road to AI We Can Trust（RSS）", "url": "https://garymarcus.substack.com/p/china-has-all-but-caught-up-the-us"}, {"num": 21, "title": "开源权重模型逼近前沿，闭源仍领先", "summary": "开源权重模型已多次达到与闭源前沿模型相当的水平，但闭源模型如 GPT-5.2 仍持续创造阶跃式突破。Kimi K3 为 …", "source": "Tomer Tunguz 博客（VC 分析）", "url": "https://www.tomtunguz.com/open-models-tack-toward-the-frontier"}, {"num": 22, "title": "乐天用 Claude Fable 5 构建可自主运行数小时的智能体", "summary": "乐天AI业务总经理Yusuke Kaji测试Claude Fable 5后表示，该模型能自主运行更长时间，首次实现夜间无…", "source": "Claude：Blog（网页）", "url": "https://claude.com/blog/working-at-the-frontier-rakuten"}]}], "generatedAtHuman": "2026年7月21日 08:00（北京时间）", "windowHuman": "2026年7月20日 — 2026年7月21日（北京时间）", "source": "AI HOT", "canonical": "https://aihot.virxact.com/daily/2026-07-21"};
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[c]);
+}
+
+document.getElementById('heroDate').textContent = REPORT.dateHuman;
+document.getElementById('heroTotal').textContent = REPORT.total;
+
+const hs = document.getElementById('heroStats');
+REPORT.stats.forEach(s=>{
+  const d = document.createElement('div');
+  d.className = 'stat';
+  d.innerHTML = `<div class="n" style="color:${s.color}">${s.count}</div><div class="l">${esc(s.label)}</div>`;
+  hs.appendChild(d);
+});
+
+if(REPORT.isFallback){
+  document.getElementById('fallbackBox').innerHTML =
+    `<div class="fallback">当日日报尚未生成，已回退展示最近一期（${esc(REPORT.fallbackDateHuman)}）。</div>`;
+}
+
+const toc = document.getElementById('toc');
+REPORT.sections.forEach((s,i)=>{
+  const a = document.createElement('a');
+  a.href = '#sec-'+i;
+  a.innerHTML = `<span class="dot" style="background:${s.color}"></span>${esc(s.label)} <span class="cnt">${s.items.length}</span>`;
+  toc.appendChild(a);
+});
+
+const main = document.getElementById('main');
+REPORT.sections.forEach((s,i)=>{
+  const sec = document.createElement('section');
+  sec.className = 'section';
+  sec.id = 'sec-'+i;
+
+  const head = document.createElement('div');
+  head.className = 'sec-head';
+  head.innerHTML =
+    `<span class="sec-bar" style="background:${s.color}"></span>`+
+    `<h2>${esc(s.label)}</h2>`+
+    `<span class="badge" style="background:${s.color}">${s.items.length} 条</span>`;
+  sec.appendChild(head);
+
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+
+  if(s.items.length === 0){
+    const empty = document.createElement('p');
+    empty.style.color = 'var(--sub)';
+    empty.style.fontSize = '14px';
+    empty.textContent = '本版块本期暂无条目。';
+    grid.appendChild(empty);
+  }
+
+  s.items.forEach(it=>{
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.innerHTML =
+      `<div class="top">`+
+        `<span class="num" style="background:${s.color}">${it.num}</span>`+
+        `<span class="chip" title="${esc(it.source)}">${esc(it.source)}</span>`+
+      `</div>`+
+      `<h3>${esc(it.title)}</h3>`+
+      `<p>${esc(it.summary)}</p>`+
+      `<a class="more" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">阅读原文 →</a>`;
+    grid.appendChild(card);
+  });
+
+  sec.appendChild(grid);
+  main.appendChild(sec);
+});
+
+document.getElementById('foot').innerHTML =
+  `本期共 <b style="color:var(--ink)">${REPORT.total}</b> 条 · `+
+  `数据来源：${esc(REPORT.source)}（<a href="${esc(REPORT.canonical)}" target="_blank" rel="noopener noreferrer">${esc(REPORT.canonical)}</a>）`+
+  (REPORT.generatedAtHuman ? ` · 生成于 ${esc(REPORT.generatedAtHuman)}` : '')+
+  (REPORT.windowHuman ? `<br>覆盖区间：${esc(REPORT.windowHuman)}` : '');
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+name: AI HOT Daily Update
+
+on:
+  schedule:
+    # 北京时间 08:30（UTC 00:30）。AI HOT 日报每日北京时间 08:00 生成，留 30 分钟余量。
+    - cron: "30 0 * * *"
+  workflow_dispatch: {}   # 允许在 Actions 页面手动触发
+
+permissions:
+  contents: write        # 允许提交 docs/index.html
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate dashboard
+        run: python generate.py
+
+      - name: Commit & push (only when changed)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          if git diff --cached --quiet; then
+            echo "No changes, skip commit."
+          else
+            git commit -m "chore: update AI HOT daily $(date +%F)"
+            git push
+          fi
